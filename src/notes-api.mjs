@@ -1,4 +1,4 @@
-// 3단계: 로그인 여부만 검사합니다. 한 건 조회·수정·삭제의 소유자 검사는 4단계에서 넣습니다.
+// 서버가 검증한 사용자 ID와 owner_id가 같은 행만 다룹니다. 요청의 owner_id는 믿지 않습니다.
 import { randomUUID } from 'node:crypto';
 import config from '../aleph.config.json' with { type: 'json' };
 import { createLoginVerifier } from './verify-login.mjs';
@@ -45,7 +45,7 @@ export async function handleNotes(request, response, id) {
       return send(201, { id: uid });
     }
     if (!UUID.test(id)) return send(404, { error: 'NOT_FOUND' });
-    const query = `uid=eq.${id}&select=${COLUMNS}`;
+    const query = `uid=eq.${id}&owner_id=eq.${user.userId}&select=${COLUMNS}`;
     let rows;
     if (method === 'GET') rows = await db(query);
     else if (method === 'DELETE') rows = await db(query, { method: 'DELETE' });
