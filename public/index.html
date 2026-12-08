@@ -22,7 +22,7 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 4단계 내 자료만</div>
+    <div class="eyebrow">BYTE BACK · 5단계 서버 한곳으로</div>
     <h1>내 자료실</h1>
     <p>아래 기록은 모두 실습용 가상 자료입니다. 로그인해야 볼 수 있습니다.</p>
     <div id="message" class="notice" role="status" hidden></div>
@@ -43,18 +43,30 @@
     </section>
   </main>
   <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
-    const supabase = createClient('https://rdgfjviljjrzjmaeftdd.supabase.co', 'sb_publishable_gvzXekHWZCcqylQFWVN-Bw_RgM7HXEa');
     const $ = selector => document.querySelector(selector);
     const login = $('#login'), vault = $('#vault'), list = $('#notes'), editor = $('#editor'), message = $('#message');
     let editing = null;
     const say = text => { message.textContent = text; message.hidden = !text; };
 
+    const KEY = 'vault-session';
+    let session = null;
+    try { session = JSON.parse(localStorage.getItem(KEY)); } catch {}
+    function keep(value) {
+      session = value;
+      try { value ? localStorage.setItem(KEY, JSON.stringify(value)) : localStorage.removeItem(KEY); } catch {}
+    }
+    const send = (path, method, body) => fetch(path, { method, cache: 'no-store',
+      headers: { 'content-type': 'application/json', ...(session && { authorization: `Bearer ${session.accessToken}` }) },
+      body: body && JSON.stringify(body) });
+
     async function api(path, method = 'GET', body) {
-      const { data } = await supabase.auth.getSession();
-      const response = await fetch(path, { method, cache: 'no-store',
-        headers: { authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' },
-        body: body && JSON.stringify(body) });
+      let response = await send(path, method, body);
+      if (response.status === 401 && session) {
+        const renewed = await send('/api/auth', 'POST', { action: 'refresh', refreshToken: session.refreshToken });
+        if (!renewed.ok) { keep(null); show(); throw new Error('다시 로그인해 주세요.'); }
+        keep(await renewed.json());
+        response = await send(path, method, body);
+      }
       const value = await response.json();
       if (!response.ok) throw new Error(`요청 실패: ${value.error}`);
       return value;
@@ -80,7 +92,7 @@
         return item;
       }));
     }
-    function show(session) {
+    function show() {
       login.hidden = !!session;
       vault.hidden = !session;
       if (!session) { list.replaceChildren(); editor.reset(); return; }
@@ -89,13 +101,18 @@
     login.onsubmit = async event => {
       event.preventDefault();
       say('');
-      const { data, error } = await supabase.auth.signInWithPassword(
-        { email: login.email.value, password: login.password.value });
-      if (error) return say(`로그인 실패: ${error.message}`);
+      keep(null);
+      const response = await send('/api/auth', 'POST',
+        { action: 'login', email: login.email.value, password: login.password.value });
+      if (!response.ok) return say('로그인 실패: 이메일과 비밀번호를 확인해 주세요.');
+      keep(await response.json());
       login.reset();
-      show(data.session);
+      show();
     };
-    $('#logout').onclick = async () => { await supabase.auth.signOut(); say(''); show(null); };
+    $('#logout').onclick = async () => {
+      await send('/api/auth', 'POST', { action: 'logout' }).catch(() => {});
+      keep(null); say(''); show();
+    };
     editor.onreset = () => { editing = null; };
     editor.onsubmit = async event => {
       event.preventDefault();
@@ -107,7 +124,7 @@
         await load();
       } catch (error) { say(error.message); }
     };
-    show((await supabase.auth.getSession()).data.session);
+    show();
   </script>
 </body>
 </html>

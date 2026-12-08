@@ -24,3 +24,6 @@ create policy notes_update_own on public.notes for update to authenticated
   using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
 create policy notes_delete_own on public.notes for delete to authenticated
   using ((select auth.uid()) = owner_id);
+
+-- 5단계: 자료 요청은 서버 함수만. 브라우저 역할의 직접 권한 회수
+revoke all on table public.notes from public, anon, authenticated;
