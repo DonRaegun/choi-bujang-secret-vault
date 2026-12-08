@@ -8,3 +8,7 @@ create table public.notes (
 alter table public.notes enable row level security;
 revoke all on public.notes from anon, authenticated;
 grant select on public.notes to service_role;
+
+-- 3단계: API에서 쓰는 UUID 식별자와 쓰기 권한
+alter table public.notes add column uid uuid not null default gen_random_uuid() unique;
+grant insert, update, delete on public.notes to service_role;
