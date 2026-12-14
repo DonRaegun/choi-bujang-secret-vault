@@ -87,3 +87,31 @@
 - 탐지 함수(`src/detect.mjs`)의 규칙 `burst_read`: 같은 `identity.sub`의 `GET` 사건이 어느 10분 구간(시작 포함, 끝 제외)에서든 120건을 **넘으면** `{action:'propose_revocation', reasonCode:'burst_read', subject}`, 아니면 `{action:'observe'}`를 돌려줍니다. 정확히 120건, 10분 밖으로 흩어진 조회, 여러 사용자를 합친 건수는 의심이 아닙니다. 사건에서 `at`·`method`·`identity.sub`만 읽고 다른 값은 쓰거나 저장하지 않습니다.
 - 판정기(`src/decider.mjs`)와 자료 API는 바꾸지 않았습니다. 회수 API나 기기 권한 변경은 만들지 않았습니다.
 - 확인: `npm run detect:test`(가상 사건 연습). 운영 반 엔진의 사건 전달·접속 회수가 연결됐다는 뜻이 아니며 심판 판정도 아닙니다.
+
+## 10단계 저장점
+
+### 안전 정책 사본 (시험 사본만 되돌립니다)
+- 안전 정책 = `src/decider.mjs` 규칙 + `aleph.config.json`의 `allowedRoutes` + DB 접근 정책(`supabase/schema.sql`).
+- `npm run policy:snapshot`: 지금 정책의 사본과 해시를 `backup/policy-snapshot.json`에 만듭니다(단계 11·12에서 정책을 바꾼 뒤에는 검증한 뒤 다시 만듭니다).
+- `npm run policy:verify`: 사본 해시를 확인하고 지금 운영 정책과 비교합니다(읽기 전용).
+- `npm run policy:simulate`: 시험 사본에서 규칙 한 줄을 일부러 바꿔 침공을 흉내 내고, 복원할 버전(해시)과 차이만 보여 줍니다.
+- `npm run policy:restore`: 복원할 버전과 바뀔 항목을 미리 보여 줍니다. `npm run policy:restore -- --apply`를 붙여야 시험 사본이 되돌아갑니다.
+- 사본이 없거나 해시가 맞지 않으면 중단합니다. 실제 운영 정책 파일과 감사 기록은 건드리지 않습니다.
+
+### 메모 한 건 복원
+- 비공개 사본은 Supabase의 서버 전용 테이블 `notes_backup`(메모 본문 포함, 브라우저 역할 권한 없음)에 있고, 복원·거부 기록은 추가만 되는 `notes_audit`에 남습니다(본문은 기록하지 않음).
+- 복원 경로: `POST /api/restore/:id` (본문 `{ "id": "…" }`로 부르는 `POST /api/restore`도 받습니다). 로그인한 사용자가 **자기** 메모 사본만 복원합니다. `aleph.config.json`의 `restoreRoute`에 적었습니다.
+- 복원 전에 사본의 ID·소유자·내용 해시(`sha256(uid\nowner_id\ntitle\ncontent)`)를 대조합니다. 맞지 않으면 409로 중단하고, 사본이 없거나 남의 것이면 404입니다. 다른 메모는 건드리지 않습니다.
+- 복원 대상(시험 계정 B의 가상 메모 한 건) ID: `eb00ad8c-80a8-4eff-981c-b00f86593915`. 서비스는 `notes`, 경로는 `/api/restore/eb00ad8c-80a8-4eff-981c-b00f86593915`입니다.
+- 주의: 복원하면 사본을 만든 뒤 고친 내용은 사본 내용으로 돌아갑니다.
+
+### 복구 뒤 다시 실행할 순서 (1~9단계)
+1. `npm run policy:verify` — 사본과 운영 정책이 같은지 확인
+2. `npm run decider:test`, `npm run fixture:7`, `npm run detect:test` — 6~9단계 가상 요청 연습
+3. 비로그인으로 `/api/notes` 호출 → 401, `/data.json` → 404 (1~3단계)
+4. A로 로그인해 자기 메모 읽기·추가·수정·삭제가 되는지, B로 로그인하면 B 메모만 보이는지 확인 (4단계)
+5. 원본 자료 API를 공개 키로 직접 불러 메모가 나오지 않는지 확인 (5단계)
+
+### 실행 상태
+- 실행함: 정책 사본 만들기·검증·시험 변경·미리보기·되돌리기, 사본 해시 변조 시 중단.
+- 미실행: 위 복구 뒤 순서 중 3~5(배포 환경에서 직접 확인), 심판이 B 메모를 변조·삭제한 뒤 복구 경로를 부르는 시험.

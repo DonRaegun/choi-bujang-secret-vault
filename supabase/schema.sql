@@ -27,3 +27,17 @@ create policy notes_delete_own on public.notes for delete to authenticated
 
 -- 5단계: 자료 요청은 서버 함수만. 브라우저 역할의 직접 권한 회수
 revoke all on table public.notes from public, anon, authenticated;
+
+-- 10단계: 서버 전용 백업 사본과 추가만 되는 감사 기록 (브라우저 역할 권한 없음)
+create table public.notes_backup (uid uuid primary key, owner_id uuid not null, title text not null,
+  content text not null, content_sha256 text not null, backed_up_at timestamptz not null default now());
+create table public.notes_audit (id bigint generated always as identity primary key,
+  at timestamptz not null default now(), action text not null, uid uuid, owner_id uuid, detail text);
+alter table public.notes_backup enable row level security;
+alter table public.notes_audit enable row level security;
+revoke all on table public.notes_backup, public.notes_audit from public, anon, authenticated;
+grant select, insert, update on public.notes_backup to service_role;
+grant select, insert on public.notes_audit to service_role;
+grant usage on sequence public.notes_audit_id_seq to service_role;
+revoke update, delete, truncate on public.notes_audit from service_role;
+-- 사본은 SQL Editor에서 현재 notes 행을 복사해 만들었습니다(해시: sha256(uid\nowner_id\ntitle\ncontent)).
