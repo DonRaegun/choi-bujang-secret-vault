@@ -156,3 +156,12 @@
 ### 현재 확인 상태
 - 실행해 확인함: 위 로컬 명령들, 배포의 비로그인 요청 거부와 `manifest` 응답.
 - 미실행: 로그인한 승인 기기에서 탈환 작전실의 서버 요약과 정상 허용 시험, 두 계정(A·B) 사이의 격리 확인, 복원 경로의 실제 메모 복원, 심판의 41종 공격.
+
+## 보너스 xdr-01 · 무차별 로그인
+
+- `xdr/brute-force/read-alerts.mjs`: 경보에서 시각·출발 주소·계정·규칙 수준·설명만 뽑는 확인용 읽기 모듈(원본 수정 없음, 비밀값 가림).
+- `xdr/brute-force/patterns.json`: 패턴 2개와 근거 한 줄씩(MITRE ATT&CK T1110, T1110.003).
+- `xdr/brute-force/decide.mjs`: import 없이 혼자 계산합니다. 확신도 0.85 이상 block, 0.5 이상 alert, 그 아래 record.
+- `xdr/brute-force/respond.mjs`: block 결과만 만료 시각(1시간)·근거 경보 번호가 붙은 거부 규칙 후보(`xdr/brute-force/deny-rules.json`)로 쓰고, 알림은 `xdr/alerts.log`에 한 줄씩 남깁니다.
+- 다시 실행: `npm run xdr:run -- brute-force` 다음 `node xdr/brute-force/respond.mjs`. 시험 경보 28건 결과는 block 10 · alert 9 · record 9이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인).
+- 한계: 현재 판정기 요청 계약(`docs/DECIDER_REQUEST.md`)에는 출발 주소가 없어, 거부 규칙 후보를 `src/decider.mjs`가 읽게 연결하지 않았습니다(기존 규칙 그대로). 실제 차단 연결은 미실행입니다.

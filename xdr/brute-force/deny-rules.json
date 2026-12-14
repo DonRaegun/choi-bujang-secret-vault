@@ -1,0 +1,68 @@
+{
+  "schema": "aleph.xdr.deny-rules.v1",
+  "rules": [
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.10",
+      "evidenceAlertId": "bf-01",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.20",
+      "evidenceAlertId": "bf-03",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.30",
+      "evidenceAlertId": "bf-04",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.21",
+      "evidenceAlertId": "bf-05",
+      "reason": "many_accounts_same_password",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.44",
+      "evidenceAlertId": "bf-06",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.15",
+      "evidenceAlertId": "bf-07",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.18",
+      "evidenceAlertId": "bf-08",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.8",
+      "evidenceAlertId": "bf-09",
+      "reason": "many_accounts_same_password",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.40",
+      "evidenceAlertId": "bf-10",
+      "reason": "same_source_failure_burst",
+      "expiresAt": "2026-12-14T03:08:13.624Z"
+    }
+  ]
+}

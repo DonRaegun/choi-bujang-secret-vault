@@ -1,0 +1,17 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "brute-force",
+  "patterns": [
+    {
+      "name": "same_source_failure_burst",
+      "condition": "같은 출발 주소·같은 계정에서 짧은 시간에 로그인 실패가 이어지고 성공이 없다",
+      "evidence": "MITRE ATT&CK T1110(Brute Force): 비밀번호를 반복해 넣어 계정을 알아내려는 기법"
+    },
+    {
+      "name": "many_accounts_same_password",
+      "condition": "같은 주소가 여러 계정에 같은 비밀번호를 연속으로 넣는다",
+      "evidence": "MITRE ATT&CK T1110.003(Password Spraying): 흔한 비밀번호 하나를 여러 계정에 시도하는 기법"
+    }
+  ],
+  "notes": "실패 뒤 성공, 적은 실패 횟수처럼 애매한 경우는 패턴 일치가 약하므로 alert 로만 남깁니다."
+}
