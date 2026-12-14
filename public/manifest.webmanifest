@@ -1,7 +1,7 @@
 {
   "name": "BYTE BACK 내 자료실",
   "short_name": "내 자료실",
-  "description": "승인된 기기에서만 열리는 내 자료실. 설치 표시만으로는 기기 확인이 끝나지 않습니다.",
+  "description": "서버가 승인한 기기에서만 열리는 내 자료실",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -2,6 +2,7 @@
 // 다른 메모는 건드리지 않으며, 감사 기록(notes_audit)에는 추가만 합니다. 메모 본문은 기록하지 않습니다.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import config from '../aleph.config.json' with { type: 'json' };
+import { deviceApproved } from './device-api.mjs';
 import { createLoginVerifier } from './verify-login.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -31,6 +32,7 @@ export async function handleRestore(request, response, pathId) {
     verify ??= createLoginVerifier({ config, supabaseSecretKey: process.env.SUPABASE_SECRET_KEY });
     const user = await verify(request.headers.authorization);
     if (!user) return send(401, { error: 'LOGIN_REQUIRED' });
+    if (!await deviceApproved(request, user.userId)) return send(403, { error: 'DEVICE_NOT_APPROVED' });
     const id = pathId ?? request.body?.id;
     if (typeof id !== 'string' || !UUID.test(id)) return send(400, { error: 'INVALID_ID' });
     const owner = user.userId;

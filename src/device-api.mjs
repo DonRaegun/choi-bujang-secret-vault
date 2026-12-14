@@ -21,6 +21,15 @@ async function rest(path, init = {}) {
   return response.json();
 }
 
+// 보호 자료 API가 DB에 접근하기 전에 부릅니다. 이 기기(쿠키)와 로그인한 사용자 조합이
+// 서버 DB에서 'approved'일 때만 true입니다. 쿠키가 없거나 대기·회수·없음이면 false입니다.
+export async function deviceApproved(request, userId) {
+  const secret = cookieOf(request.headers?.cookie);
+  if (!/^[A-Za-z0-9_-]{43}$/u.test(secret ?? '')) return false;
+  const [row] = await rest(`device_approvals?device_hash=eq.${hashOf(secret)}&user_id=eq.${userId}&select=status`);
+  return row?.status === 'approved';
+}
+
 export async function handleDevice(request, response) {
   response.setHeader('Cache-Control', 'no-store');
   const send = (status, value) => response.status(status).json(value);

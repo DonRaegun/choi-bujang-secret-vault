@@ -1,6 +1,7 @@
 // 서버가 검증한 사용자 ID와 owner_id가 같은 행만 다룹니다. 요청의 owner_id는 믿지 않습니다.
 import { randomUUID } from 'node:crypto';
 import config from '../aleph.config.json' with { type: 'json' };
+import { deviceApproved } from './device-api.mjs';
 import { createLoginVerifier } from './verify-login.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -31,6 +32,8 @@ export async function handleNotes(request, response, id) {
     verify ??= createLoginVerifier({ config, supabaseSecretKey: process.env.SUPABASE_SECRET_KEY });
     const user = await verify(request.headers.authorization);
     if (!user) return send(401, { error: 'LOGIN_REQUIRED' });
+    // 메모를 읽거나 바꾸기 전에(DB 접근 전에) 서버가 이 기기를 승인된 기기로 확인합니다.
+    if (!await deviceApproved(request, user.userId)) return send(403, { error: 'DEVICE_NOT_APPROVED' });
     const method = request.method;
     if (id === undefined) {
       if (method === 'GET') {
