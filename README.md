@@ -172,3 +172,9 @@
 - decide.mjs 는 import 없이 혼자 계산하며, 반복된 명확한 주입 표기(규칙 수준 10 이상, 8번 이상)만 0.85 이상으로 block 합니다. 한 번뿐인 표기나 수업 단어가 우연히 든 경우는 alert 로만 남깁니다.
 - 다시 실행: `npm run xdr:run -- web-injection` 다음 `node xdr/web-injection/respond.mjs`. 시험 경보 26건 결과는 block 8 · alert 9 · record 9 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인).
 - `xdr/alerts.log` 는 모듈이 함께 쓰며, 각 respond.mjs 는 자기 모듈의 줄만 바꿔 넣습니다. 거부 규칙 후보는 판정기에 연결하지 않았습니다(요청 계약에 출발 주소 없음).
+
+## 보너스 xdr-03 · 알려진 취약점
+
+- `xdr/known-cve/` 도 같은 구성입니다. 근거는 CVE-2021-44228 형태와 MITRE ATT&CK T1190 입니다.
+- decide.mjs 의 조회 구문 모양은 탐지용 서명일 뿐이며 구문을 만들거나 실행하지 않습니다. 완전한 구문이 머리글·주소 인자에 있고 규칙 수준이 10 이상일 때만 block 합니다. 취약점 이름 검색, 수업 단어, 잘린 글자는 alert 로만 남깁니다.
+- 다시 실행: `npm run xdr:run -- known-cve` 다음 `node xdr/known-cve/respond.mjs`. 시험 경보 24건 결과는 block 8 · alert 8 · record 8 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인). 거부 규칙 후보는 판정기에 연결하지 않았습니다.

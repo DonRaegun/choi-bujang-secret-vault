@@ -1,0 +1,17 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "known-cve",
+  "patterns": [
+    {
+      "name": "jndi_lookup_in_request",
+      "condition": "요청 머리글 또는 주소 인자에 원격 조회 구문(jndi 형태 전체)이 들어 있다",
+      "evidence": "CVE-2021-44228(Log4Shell): 로그에 남는 값 안의 원격 조회 구문이 실행되는 취약점, MITRE ATT&CK T1190"
+    },
+    {
+      "name": "known_scanner_trace",
+      "condition": "알려진 취약점 점검 도구의 흔적이 같은 요청의 조회 구문과 함께 있다",
+      "evidence": "MITRE ATT&CK T1190(Exploit Public-Facing Application): 공개 앱의 알려진 취약점을 점검·악용하는 단계의 흔적"
+    }
+  ],
+  "notes": "취약점 이름 검색, 수업 단어 jndi, 잘린 조회 글자처럼 완전한 구문이 없는 경우는 일치가 약하므로 alert 로만 남깁니다."
+}
