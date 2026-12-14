@@ -1,0 +1,22 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "privilege",
+  "patterns": [
+    {
+      "name": "admin_group_added",
+      "condition": "평범한 계정이 관리자 그룹에 추가되거나, 빠졌다가 다시 들어온다",
+      "evidence": "MITRE ATT&CK T1078(Valid Accounts): 얻어 낸 정상 계정으로 높은 권한을 얻는 기법"
+    },
+    {
+      "name": "first_seen_admin_command",
+      "condition": "평범한 계정이 처음 보는 주소나 다른 계정의 권한으로 관리자 명령을 실행한다",
+      "evidence": "MITRE ATT&CK T1068(Exploitation for Privilege Escalation): 결함을 악용해 더 높은 권한을 얻는 기법"
+    },
+    {
+      "name": "off_hours_privilege_use",
+      "condition": "수업·업무 시간 밖에 권한 상승이나 관리자 명령이 일어난다",
+      "evidence": "MITRE ATT&CK T1078: 도용한 정상 계정은 평소와 다른 시각에 쓰이는 일이 많다는 탐지 단서"
+    }
+  ],
+  "notes": "수업 중 한 번의 권한 창, 실패한 명령, 관리자가 아닌 그룹 변경은 일치가 약하므로 alert 로만 남깁니다."
+}
