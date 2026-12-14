@@ -12,7 +12,7 @@ const hashOf = value => createHash('sha256').update(value).digest('hex');
 const cookieOf = header => (typeof header === 'string' ? header.split(';') : [])
   .map(part => part.trim().split('=')).find(([key]) => key === COOKIE)?.[1];
 
-async function rest(path, init = {}) {
+export async function rest(path, init = {}) {
   const response = await fetch(new URL(`/rest/v1/${path}`, process.env.SUPABASE_URL), {
     ...init, signal: AbortSignal.timeout(8000),
     headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'content-type': 'application/json', prefer: 'return=representation' },

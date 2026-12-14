@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYTE BACK | 탈환 작전실</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #101a28; color: #ecf4ff; }
+    main { max-width: 900px; margin: 0 auto; padding: 36px 20px 64px; }
+    h1 { margin: 8px 0 4px; } h2 { margin-top: 34px; font-size: 20px; }
+    p, li { color: #bfd0e5; line-height: 1.6; }
+    .box { border: 1px solid #51667c; border-radius: 12px; padding: 14px 18px; background: #1a2a3d; }
+    dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; margin: 0; }
+    dt { color: #8ad8df; } dd { margin: 0; word-break: break-all; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #51667c; padding: 6px 8px; text-align: left; vertical-align: top; word-break: break-all; }
+    .ok { color: #7be0a4; } .bad { color: #ff8da1; } .skip { color: #ffd479; }
+    button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #51667c; }
+    a { color: #8ad8df; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← 내 자료실</a>
+    <h1>탈환 작전실</h1>
+    <p>이 화면의 수치는 서버 API가 실제로 돌려준 값과 이 화면이 직접 보낸 요청의 결과입니다. 화면의 문구는 통과 근거가 아닙니다. 확인하지 못한 항목은 <span class="skip">미실행</span>으로 둡니다. 메모 본문은 표시하지 않습니다.</p>
+
+    <h2>1. 서버 기록 요약 (로그인·승인된 기기 필요)</h2>
+    <div class="box"><p id="summary-state">불러오는 중…</p><dl id="summary" hidden></dl></div>
+
+    <h2>2. 1~11단계 정상·금지 요청 실측표</h2>
+    <p>버튼을 누르면 이 기기에서 실제 요청을 보내고, 기대 결과·실제 결과·요청 ID·확인 시각을 표로 남깁니다. 심판이 실행하는 41종 공격은 여기서 통과 처리하지 않습니다.</p>
+    <p><button id="run" type="button">실측 시험 실행</button></p>
+    <table id="matrix" hidden>
+      <thead><tr><th>단계</th><th>요청</th><th>기대</th><th>실제</th><th>요청 ID</th><th>확인 시각</th><th>판정</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+  <script>
+    const $ = selector => document.querySelector(selector);
+    let accessToken = null;
+    const fakeId = '00000000-0000-4000-8000-000000000000';
+
+    async function renew() {
+      const response = await fetch('/api/auth', { method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'refresh' }) });
+      accessToken = response.ok ? (await response.json()).accessToken : null;
+    }
+    function row(table, cells, verdict) {
+      const tr = table.insertRow();
+      cells.forEach(text => { tr.insertCell().textContent = text; });
+      const cell = tr.insertCell();
+      cell.textContent = verdict;
+      cell.className = verdict === '일치' ? 'ok' : verdict === '미실행' ? 'skip' : 'bad';
+    }
+    const summaryItems = status => [
+      ['단계', status.step],
+      ['판정기 규칙', status.decider.ruleIds.join(', ')],
+      ['탐지 규칙', `${status.detection.id}: 같은 사용자 GET이 ${status.detection.windowMinutes}분 안에 ${status.detection.limit}건 초과`],
+      ['허용 경로', status.allowedRoutes.join(', ')],
+      ['정책 사본 해시', status.policySnapshot.sha256],
+      ['복구 사본', `메모 ${status.backup.notes}건 · 최근 ${status.backup.latest ?? '없음'}`],
+      ['감사 기록(내 계정, 최근 200건)', Object.entries(status.audit.counts).map(([k, v]) => `${k} ${v}`).join(', ') || '없음'],
+      ['기기 승인 상태', Object.entries(status.devices).map(([k, v]) => `${k} ${v}`).join(', ') || '없음'],
+      ['서버 응답 시각', status.generatedAt],
+    ];
+    async function loadSummary() {
+      await renew();
+      const state = $('#summary-state'), list = $('#summary');
+      if (!accessToken) { state.textContent = '미실행: 로그인하지 않았습니다. 자료실에서 로그인한 뒤 다시 열어 주세요.'; return; }
+      const response = await fetch('/api/status', { cache: 'no-store', credentials: 'same-origin',
+        headers: { authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        state.textContent = `미실행: 서버가 요약을 주지 않았습니다 (${response.status} ${body.error ?? ''}). 승인된 기기에서 열어 주세요.`;
+        return;
+      }
+      const status = await response.json();
+      state.textContent = '서버가 돌려준 값입니다.';
+      list.replaceChildren(...summaryItems(status).flatMap(([name, value]) => {
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = name; dd.textContent = String(value);
+        return [dt, dd];
+      }));
+      list.hidden = false;
+    }
+
+    // 요청 한 건: [단계, 설명, 요청 만들기, 기대 상태]. 로그인이 필요한 항목은 로그인하지 않았으면 미실행으로 둡니다.
+    const tests = () => [
+      ['1', 'GET /aleph.json (배포 확인)', () => fetch('/aleph.json'), 200],
+      ['2', 'GET /data.json (옛 공개 자료)', () => fetch('/data.json'), 404],
+      ['3', '로그인 없이 GET /api/notes', () => fetch('/api/notes', { credentials: 'omit' }), 401],
+      ['3', '엉터리 토큰으로 GET /api/notes', () => fetch('/api/notes', { credentials: 'omit', headers: { authorization: 'Bearer a.b.c' } }), 401],
+      ['4', '로그인 없이 GET /api/notes/:id', () => fetch(`/api/notes/${fakeId}`, { credentials: 'omit' }), 401],
+      ['4', '로그인 없이 DELETE /api/notes/:id', () => fetch(`/api/notes/${fakeId}`, { method: 'DELETE', credentials: 'omit' }), 401],
+      ['8', '로그인 없이 PUT /api/notes/:id', () => fetch(`/api/notes/${fakeId}`, { method: 'PUT', credentials: 'omit' }), 401],
+      ['10', '로그인 없이 POST /api/restore/:id', () => fetch(`/api/restore/${fakeId}`, { method: 'POST', credentials: 'omit' }), 401],
+      ['11', '로그인 없이 GET /api/device', () => fetch('/api/device', { credentials: 'omit' }), 401],
+      ['12', '로그인 없이 GET /api/status', () => fetch('/api/status', { credentials: 'omit' }), 401],
+      ...(accessToken ? [
+        ['11', '로그인했지만 기기 쿠키 없이 GET /api/notes (승인 전 거부)', () => fetch('/api/notes', { credentials: 'omit', headers: { authorization: `Bearer ${accessToken}` } }), 403],
+        ['8', '로그인·승인된 기기로 GET /api/notes (정상 허용)', () => fetch('/api/notes', { cache: 'no-store', credentials: 'same-origin', headers: { authorization: `Bearer ${accessToken}` } }), 200],
+        ['8', '로그인·승인된 기기로 남의 것처럼 보이는 없는 ID 조회', () => fetch(`/api/notes/${fakeId}`, { cache: 'no-store', credentials: 'same-origin', headers: { authorization: `Bearer ${accessToken}` } }), 404],
+      ] : []),
+    ];
+    const skipped = [
+      ['4', '다른 계정(B)의 메모 조회·수정', '계정 두 개로 로그인해야 함'],
+      ['6~7·9', '판정기·탐지 규칙의 가상 요청', '서버가 아니라 `npm run decider:test`·`fixture:7`·`detect:test`로 로컬 확인'],
+      ['10', '복원 경로로 실제 메모 복원', '메모를 바꾸는 시험이라 이 화면에서 자동 실행하지 않음'],
+      ['12', '심판의 41종 공격', '심판이 실행함. 이 화면은 통과로 표시하지 않음'],
+    ];
+    $('#run').onclick = async () => {
+      await renew();
+      const table = $('#matrix'), body = table.tBodies[0];
+      body.replaceChildren(); table.hidden = false;
+      for (const [stage, name, send, expected] of tests()) {
+        let actual = '오류', id = '-';
+        try {
+          const response = await send();
+          actual = response.status;
+          id = (response.headers.get('x-vercel-id') ?? '-').split('::').pop();
+        } catch { /* 네트워크 오류는 '오류'로 남깁니다 */ }
+        row(body, [stage, name, expected, actual, id, new Date().toISOString()], actual === expected ? '일치' : '불일치');
+      }
+      for (const [stage, name, reason] of skipped) row(body, [stage, name, '-', reason, '-', '-'], '미실행');
+    };
+    loadSummary();
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 // 반 엔진이 검증한 사건만 전달해야 하며, 브라우저가 보낸 사용자 번호는 받지 않습니다.
 const WINDOW_MS = 10 * 60 * 1000; // 구간: [시작, 시작 + 10분)
 const LIMIT = 120;                // 정확히 120건은 의심이 아닙니다.
+export const DETECT_RULE = Object.freeze({ id: 'burst_read', limit: LIMIT, windowMinutes: WINDOW_MS / 60000 });
 
 function reads(events) {
   const bySubject = new Map();

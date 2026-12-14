@@ -14,7 +14,8 @@
     "policy:snapshot": "node scripts/policy-backup.mjs snapshot",
     "policy:verify": "node scripts/policy-backup.mjs verify",
     "policy:simulate": "node scripts/policy-backup.mjs simulate",
-    "policy:restore": "node scripts/policy-backup.mjs restore"
+    "policy:restore": "node scripts/policy-backup.mjs restore",
+    "verify:local": "node scripts/verify-local.mjs"
   },
   "engines": {
     "node": ">=22"

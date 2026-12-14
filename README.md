@@ -128,3 +128,31 @@
 - 확인: ① 새 기기(또는 쿠키 없는 창)로 로그인하면 자료가 없고 승인 요청만 보입니다. ② 화면에 보인 기기 코드로 주인이 승인하면 기존 자료실이 열립니다. ③ 비로그인 `/api/device`는 401입니다.
 - **서버에서도 승인 확인**: 메모 API(`src/notes-api.mjs`: 목록·단건 조회·추가·수정·삭제)와 복원 API(`src/restore-api.mjs`)는 로그인 확인 직후, **DB에 접근하기 전에** 이 기기(쿠키)와 사용자 조합이 `device_approvals`에서 `approved`인지 확인합니다. 아니면 403 `DEVICE_NOT_APPROVED`로 거부합니다. 화면의 버튼이나 설치 여부는 영향을 주지 않습니다.
 - 한계: 직접 확인(로그인한 화면 시험)은 아직 하지 않았습니다. 기기 승인 쿠키가 없는 호출(예: 토큰만 가진 외부 도구)은 승인 전에는 자료를 받지 못합니다.
+
+## 12단계 저장점 — 탈환 작전실과 재현 안내
+
+검사 기준 커밋은 이 단계 저장점 커밋입니다(`git log -1`과 배포의 `/aleph.json`의 `commit`이 같아야 합니다).
+
+### 출처: 제공 엔진과 학생 작업의 구분
+- **제공(ALEPH SDP 엔진 사용)**: 요청을 먼저 확인하는 운영 엔진(신원·기기·경로 확인과 접속 회수 집행), 심판 서버, 시작 틀(`src/verify-login.mjs`, `docs/`의 계약 문서, `scripts/fixture-7.mjs`·`decider-test.mjs`·`detect-test.mjs`·`bundle.mjs`). 이 저장소는 그 엔진을 만들거나 대체하지 않고, 엔진이 전달한 요청·사건만 읽습니다.
+- **학생(이 저장소에서 직접 만든 것)**: 자료 API(`src/notes-api.mjs`, 본인 소유만), 로그인 중계(`api/auth.js`), 판정기 규칙(`src/decider.mjs`: `device_registered`·`resource_zone`·`step_up_required`), 탐지 규칙(`src/detect.mjs`: `burst_read`), 복원(`src/restore-api.mjs`, `scripts/policy-backup.mjs`), 기기 승인(`src/device-api.mjs`), 접속 앱(`public/`)과 탈환 작전실(`public/recovery.html`, `src/status-api.mjs`).
+- 비밀값은 저장소에 없습니다. `SUPABASE_URL`·`SUPABASE_SECRET_KEY`는 Vercel 환경변수에만 있습니다.
+
+### 탈환 작전실 (`/recovery.html`)
+- 로그인한 승인 기기에서 열면 `GET /api/status`가 돌려준 **서버 값**을 그대로 보여 줍니다: 판정기 규칙, 탐지 규칙, 허용 경로, 정책 사본 해시, 복구 사본 수, 내 계정의 감사 기록 집계, 기기 승인 상태. 메모 본문은 표시하지 않습니다.
+- 「실측 시험 실행」은 이 기기에서 실제 요청을 보내고 단계·요청·기대·실제 결과·요청 ID(`x-vercel-id`)·확인 시각을 표로 남깁니다. 로그인하지 않았거나 승인되지 않았으면 해당 항목과 요약은 **미실행**으로 표시합니다.
+- 화면의 성공 문구는 통과 근거가 아닙니다. 심판의 41종 공격은 이 화면이 통과로 표시하지 않습니다.
+
+### 로컬 실측표
+- `npm run verify:local`: 판정기(6~8단계)·탐지(9단계)의 정상·금지 가상 요청을 실제로 실행하고 `docs/LOCAL_RESULTS.md`에 기대·실제·요청 ID·시각을 적습니다. 마지막 실행 결과는 그 파일에 있습니다. 실행하지 않은 시험(두 번째 계정 시험, 실제 메모 복원, 41종 공격)은 그 파일에 미실행으로 적혀 있습니다.
+
+### 설치·실행·중지·복구
+1. 설치: 저장소를 받아 `npm install` (Node 22 이상). 배포는 Vercel에서 이 저장소를 연결하고 환경변수 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 직접 입력합니다(값은 채팅·Git에 쓰지 않습니다).
+2. DB: Supabase SQL Editor에서 `supabase/schema.sql`을 순서대로 실행합니다(메모 본문·백업 사본 내용은 파일에 없으므로 직접 입력·복사).
+3. 실행(시험): `npm run decider:test`, `npm run fixture:7`, `npm run detect:test`, `npm run verify:local`. 배포한 화면에서는 로그인 → 기기 승인 요청 → 계정 주인이 `device_approvals`를 승인 → 자료실과 탈환 작전실이 열립니다.
+4. 중지: 문제가 생긴 기기는 `device_approvals.status`를 `revoked`로 바꾸면 자료 API가 403으로 거부합니다. 탐지 규칙(`detect`)은 회수 **제안**만 돌려주며, 실제 접속 회수는 제공 엔진이 집행합니다.
+5. 복구: `npm run policy:verify` → `npm run policy:simulate` → `npm run policy:restore`(미리보기) → `npm run policy:restore -- --apply`는 정책 시험 사본만 되돌립니다. 메모 한 건 복구는 `POST /api/restore/:id`이며 복원 뒤 ID·소유자·내용 해시를 사본과 대조합니다(10단계 절 참고).
+
+### 현재 확인 상태
+- 실행해 확인함: 위 로컬 명령들, 배포의 비로그인 요청 거부와 `manifest` 응답.
+- 미실행: 로그인한 승인 기기에서 탈환 작전실의 서버 요약과 정상 허용 시험, 두 계정(A·B) 사이의 격리 확인, 복원 경로의 실제 메모 복원, 심판의 41종 공격.
