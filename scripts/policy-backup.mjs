@@ -80,7 +80,10 @@ try {
     if (flag !== '--apply') {
       process.stdout.write('미리보기입니다. 되돌리려면 npm run policy:restore -- --apply 를 실행하세요.\n');
     } else {
-      write(TEST_COPY, { version: 1, sha256: saved.sha256, items: saved.items });
+      // 적용 직전에 사본을 다시 읽어 해시를 검증합니다. 사본이 없거나 검증에 실패하면 여기서 중단합니다.
+      const recheck = readVerified();
+      if (recheck.sha256 !== saved.sha256) throw new Error('미리보기 뒤 사본이 바뀌었습니다. 복원을 중단합니다.');
+      write(TEST_COPY, { version: 1, sha256: recheck.sha256, items: recheck.items });
       const after = JSON.parse(readFileSync(TEST_COPY, 'utf8'));
       if (after.sha256 !== hashOf(after.items) || after.sha256 !== saved.sha256) throw new Error('복원 뒤 해시가 맞지 않습니다.');
       process.stdout.write('시험 사본을 검증한 사본으로 되돌렸고 해시가 일치합니다.\n');
