@@ -81,3 +81,9 @@
 - `allowedRoutes`는 판정기가 허용하는 `/api/notes/:id`의 세 경로만 적었습니다. 화면의 목록·추가(`/api/notes`)는 서버가 본인 메모만 돌려주는 기존 경로로 계속 동작합니다.
 - 확인: `npm run decider:test`, `npm run fixture:7`(가상 요청 연습, 심판 판정 아님).
 - 불확실: 이유 코드 `resource_not_allowed`가 운영 등록부의 허용 목록에 있는지 이 저장소에서 확인할 수 없습니다.
+
+## 9단계 저장점
+
+- 탐지 함수(`src/detect.mjs`)의 규칙 `burst_read`: 같은 `identity.sub`의 `GET` 사건이 어느 10분 구간(시작 포함, 끝 제외)에서든 120건을 **넘으면** `{action:'propose_revocation', reasonCode:'burst_read', subject}`, 아니면 `{action:'observe'}`를 돌려줍니다. 정확히 120건, 10분 밖으로 흩어진 조회, 여러 사용자를 합친 건수는 의심이 아닙니다. 사건에서 `at`·`method`·`identity.sub`만 읽고 다른 값은 쓰거나 저장하지 않습니다.
+- 판정기(`src/decider.mjs`)와 자료 API는 바꾸지 않았습니다. 회수 API나 기기 권한 변경은 만들지 않았습니다.
+- 확인: `npm run detect:test`(가상 사건 연습). 운영 반 엔진의 사건 전달·접속 회수가 연결됐다는 뜻이 아니며 심판 판정도 아닙니다.
