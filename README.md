@@ -190,3 +190,9 @@
 - `xdr/privilege/` 도 같은 구성입니다. 패턴 3개의 근거는 MITRE ATT&CK T1068(권한 상승 악용)과 T1078(정상 계정 도용)입니다.
 - decide.mjs 는 관리자 그룹 추가, 처음 보는 관리자 명령, 시간 밖 권한 사용이 규칙 수준 10 이상으로 확인되고 상승이 실제로 이뤄졌을 때만 block 합니다. 취소·실패·관리자 아닌 그룹 변경은 alert 로만 남깁니다.
 - 다시 실행: `npm run xdr:run -- privilege` 다음 `node xdr/privilege/respond.mjs`. 시험 경보 26건 결과는 block 9 · alert 8 · record 9 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인). 거부 규칙 후보는 판정기에 연결하지 않았습니다.
+
+## 보너스 xdr-06 · 자료 빼돌리기
+
+- `xdr/exfiltration/` 도 같은 구성입니다. 패턴 2개의 근거는 MITRE ATT&CK T1048(다른 프로토콜로 유출)과 T1041(명령 통로로 유출)입니다.
+- decide.mjs 는 대용량(50MB 이상) 전송이 규칙 수준 10 이상으로 확인될 때만 block 합니다. 작은 전송, 실패한 전송, 평소 목적지로의 소폭 증가는 alert 로만 남깁니다.
+- 다시 실행: `npm run xdr:run -- exfiltration` 다음 `node xdr/exfiltration/respond.mjs`. 시험 경보 30건 결과는 block 10 · alert 10 · record 10 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인). 거부 규칙 후보는 판정기에 연결하지 않았습니다.

@@ -1,0 +1,68 @@
+{
+  "schema": "aleph.xdr.deny-rules.v1",
+  "rules": [
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.20",
+      "evidenceAlertId": "ex-01",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.20",
+      "evidenceAlertId": "ex-03",
+      "reason": "off_hours_archive_upload",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.20",
+      "evidenceAlertId": "ex-04",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.25",
+      "evidenceAlertId": "ex-05",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.25",
+      "evidenceAlertId": "ex-06",
+      "reason": "off_hours_archive_upload",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.25",
+      "evidenceAlertId": "ex-07",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.26",
+      "evidenceAlertId": "ex-08",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.26",
+      "evidenceAlertId": "ex-09",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.26",
+      "evidenceAlertId": "ex-10",
+      "reason": "bulk_transfer_to_new_destination",
+      "expiresAt": "2026-12-14T03:28:46.752Z"
+    }
+  ]
+}

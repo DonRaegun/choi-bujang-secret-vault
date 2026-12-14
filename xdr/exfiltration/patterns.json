@@ -1,0 +1,17 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "exfiltration",
+  "patterns": [
+    {
+      "name": "bulk_transfer_to_new_destination",
+      "condition": "처음 보는 목적지로 대용량(수십 MB 이상)이나 많은 파일이 나간다",
+      "evidence": "MITRE ATT&CK T1048(Exfiltration Over Alternative Protocol): 평소와 다른 경로·프로토콜로 자료를 빼내는 기법"
+    },
+    {
+      "name": "off_hours_archive_upload",
+      "condition": "수업·업무 시간 밖에 압축 파일이 외부 주소로 나가거나 같은 목적지로 전송이 반복된다",
+      "evidence": "MITRE ATT&CK T1041(Exfiltration Over C2 Channel): 명령 통로로 자료를 모아 반복해서 내보내는 기법"
+    }
+  ],
+  "notes": "작은 전송, 실패한 전송, 평소 목적지로의 소폭 증가는 일치가 약하므로 alert 로만 남깁니다."
+}

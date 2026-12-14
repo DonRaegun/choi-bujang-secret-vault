@@ -6,49 +6,49 @@
       "srcip": "203.0.113.10",
       "evidenceAlertId": "kc-01",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     },
     {
       "effect": "deny",
       "srcip": "198.51.100.16",
       "evidenceAlertId": "kc-03",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     },
     {
       "effect": "deny",
       "srcip": "192.0.2.16",
       "evidenceAlertId": "kc-04",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     },
     {
       "effect": "deny",
       "srcip": "203.0.113.24",
       "evidenceAlertId": "kc-05",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     },
     {
       "effect": "deny",
       "srcip": "198.51.100.24",
       "evidenceAlertId": "kc-06",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     },
     {
       "effect": "deny",
       "srcip": "192.0.2.24",
       "evidenceAlertId": "kc-07",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     },
     {
       "effect": "deny",
       "srcip": "203.0.113.31",
       "evidenceAlertId": "kc-08",
       "reason": "jndi_lookup_in_request",
-      "expiresAt": "2026-12-14T03:16:39.578Z"
+      "expiresAt": "2026-12-14T03:28:46.146Z"
     }
   ]
 }
