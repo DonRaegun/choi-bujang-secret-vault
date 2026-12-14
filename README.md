@@ -178,3 +178,9 @@
 - `xdr/known-cve/` 도 같은 구성입니다. 근거는 CVE-2021-44228 형태와 MITRE ATT&CK T1190 입니다.
 - decide.mjs 의 조회 구문 모양은 탐지용 서명일 뿐이며 구문을 만들거나 실행하지 않습니다. 완전한 구문이 머리글·주소 인자에 있고 규칙 수준이 10 이상일 때만 block 합니다. 취약점 이름 검색, 수업 단어, 잘린 글자는 alert 로만 남깁니다.
 - 다시 실행: `npm run xdr:run -- known-cve` 다음 `node xdr/known-cve/respond.mjs`. 시험 경보 24건 결과는 block 8 · alert 8 · record 8 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인). 거부 규칙 후보는 판정기에 연결하지 않았습니다.
+
+## 보너스 xdr-04 · 몰래 심은 프로그램
+
+- `xdr/persistence/` 도 같은 구성입니다. 패턴 3개의 근거는 MITRE ATT&CK T1543(서비스 생성·변경)과 T1053(예약 작업)입니다.
+- decide.mjs 는 서명 없는 새 서비스, 처음 보는 예약 작업, 시작 폴더 변경이 규칙 수준 10 이상으로 확인될 때만 block 합니다. 서명 여부를 모르거나 수업 도구 이름이 든 경우는 alert 로만 남깁니다.
+- 다시 실행: `npm run xdr:run -- persistence` 다음 `node xdr/persistence/respond.mjs`. 시험 경보 24건 결과는 block 8 · alert 8 · record 8 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인). 거부 규칙 후보는 판정기에 연결하지 않았습니다.

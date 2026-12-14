@@ -1,0 +1,22 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "persistence",
+  "patterns": [
+    {
+      "name": "unsigned_new_service",
+      "condition": "서명 없는 새 서비스가 등록되거나 서비스 실행 파일이 서명 없이 바뀐다",
+      "evidence": "MITRE ATT&CK T1543(Create or Modify System Process): 재부팅 뒤에도 남도록 서비스를 만들거나 바꾸는 기법"
+    },
+    {
+      "name": "unfamiliar_scheduled_task",
+      "condition": "처음 보는 예약 작업이 임시 폴더의 프로그램을 실행하거나 이름이 임의 문자열이다",
+      "evidence": "MITRE ATT&CK T1053(Scheduled Task/Job): 예약 작업으로 프로그램을 반복 실행해 접근을 유지하는 기법"
+    },
+    {
+      "name": "startup_folder_change",
+      "condition": "시작 폴더에 평소 목록에 없는 프로그램이 추가된다",
+      "evidence": "MITRE ATT&CK T1543 및 T1053 과 같은 지속성 목적: 로그인·재시작 때 다시 실행되도록 심는 형태"
+    }
+  ],
+  "notes": "서명 여부를 모르거나 수업 도구 이름이 든 경우, 한 번만 바뀐 설정은 일치가 약하므로 alert 로만 남깁니다."
+}

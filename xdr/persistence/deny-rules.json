@@ -1,0 +1,54 @@
+{
+  "schema": "aleph.xdr.deny-rules.v1",
+  "rules": [
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.12",
+      "evidenceAlertId": "ps-01",
+      "reason": "unsigned_new_service",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.12",
+      "evidenceAlertId": "ps-03",
+      "reason": "startup_folder_change",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.12",
+      "evidenceAlertId": "ps-04",
+      "reason": "unsigned_new_service",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.19",
+      "evidenceAlertId": "ps-05",
+      "reason": "unfamiliar_scheduled_task",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "198.51.100.19",
+      "evidenceAlertId": "ps-06",
+      "reason": "unsigned_new_service",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "192.0.2.19",
+      "evidenceAlertId": "ps-07",
+      "reason": "startup_folder_change",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    },
+    {
+      "effect": "deny",
+      "srcip": "203.0.113.33",
+      "evidenceAlertId": "ps-08",
+      "reason": "unsigned_new_service",
+      "expiresAt": "2026-12-14T03:20:41.126Z"
+    }
+  ]
+}
