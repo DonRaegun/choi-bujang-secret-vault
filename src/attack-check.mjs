@@ -41,6 +41,7 @@ export async function runAttackChecks(config) {
       const response = await fetch(new URL(path, app), {
         method: 'GET', redirect: 'error', signal: AbortSignal.timeout(10000),
         headers: { 'x-check-id': randomUUID() },
+        alephEvidence: { caseId: attackId, requestKey: 'probe' },
       });
       observed = `HTTP ${response.status} (${expectedStatuses.includes(response.status) ? '기대와 같음' : '기대와 다름'})`;
     } catch {
