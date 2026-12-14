@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BYTE BACK | 점령된 자료실</title>
+  <title>BYTE BACK | 내 자료실</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#101a28">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -17,15 +21,22 @@
     strong { display: block; font-size: 18px; margin-bottom: 5px; }
     li span { color: #bfd0e5; }
     input, button { font: inherit; padding: 9px 12px; margin: 4px 6px 4px 0; border-radius: 8px; border: 1px solid #51667c; }
+    .hint { font-size: 14px; color: #8fa3bb; }
     [hidden] { display: none; }
   </style>
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 5단계 서버 한곳으로</div>
+    <div class="eyebrow">BYTE BACK · 11단계 내 접속 앱</div>
     <h1>내 자료실</h1>
     <p>아래 기록은 모두 실습용 가상 자료입니다. 로그인해야 볼 수 있습니다.</p>
     <div id="message" class="notice" role="status" hidden></div>
+    <div id="offline" class="notice" role="status" hidden>오프라인입니다. 자료는 저장해 두지 않으므로 연결이 돌아온 뒤 다시 열어 주세요.</div>
+    <section id="device" hidden>
+      <p id="device-text"></p>
+      <button id="device-request" type="button" hidden>이 기기 승인 요청</button>
+      <p class="hint">앱을 설치했다는 표시나 이 버튼만으로는 기기가 확인되지 않습니다. 서버가 이 기기를 승인된 기기로 확인해야 자료실이 열립니다.</p>
+    </section>
     <form id="login">
       <input name="email" type="email" placeholder="이메일" autocomplete="username" required>
       <input name="password" type="password" placeholder="비밀번호" autocomplete="current-password" required>
@@ -48,25 +59,21 @@
     let editing = null;
     const say = text => { message.textContent = text; message.hidden = !text; };
 
-    const KEY = 'vault-session';
-    let session = null;
-    try { session = JSON.parse(localStorage.getItem(KEY)); } catch {}
-    function keep(value) {
-      session = value;
-      try { value ? localStorage.setItem(KEY, JSON.stringify(value)) : localStorage.removeItem(KEY); } catch {}
-    }
-    const send = (path, method, body) => fetch(path, { method, cache: 'no-store',
-      headers: { 'content-type': 'application/json', ...(session && { authorization: `Bearer ${session.accessToken}` }) },
+    // 접근 토큰은 이 페이지의 메모리에만 둡니다. 갱신 토큰·기기 식별값은 서버가 준 HttpOnly 쿠키에만 있어
+    // JavaScript로 읽거나 브라우저 저장소에 저장하지 않습니다.
+    let accessToken = null;
+    const send = (path, method, body) => fetch(path, { method, cache: 'no-store', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', ...(accessToken && { authorization: `Bearer ${accessToken}` }) },
       body: body && JSON.stringify(body) });
-
+    async function renew() {
+      const response = await send('/api/auth', 'POST', { action: 'refresh' });
+      accessToken = response.ok ? (await response.json()).accessToken : null;
+      return Boolean(accessToken);
+    }
     async function api(path, method = 'GET', body) {
       let response = await send(path, method, body);
-      if (response.status === 401 && session) {
-        const renewed = await send('/api/auth', 'POST', { action: 'refresh', refreshToken: session.refreshToken });
-        if (!renewed.ok) { keep(null); show(); throw new Error('다시 로그인해 주세요.'); }
-        keep(await renewed.json());
-        response = await send(path, method, body);
-      }
+      if (response.status === 401 && await renew()) response = await send(path, method, body);
+      if (response.status === 401) { show(); throw new Error('다시 로그인해 주세요.'); }
       const value = await response.json();
       if (!response.ok) throw new Error(`요청 실패: ${value.error}`);
       return value;
@@ -92,26 +99,48 @@
         return item;
       }));
     }
-    function show() {
-      login.hidden = !!session;
-      vault.hidden = !session;
-      if (!session) { list.replaceChildren(); editor.reset(); return; }
-      load().catch(error => say(error.message));
+    const deviceBox = $('#device'), deviceText = $('#device-text'), deviceRequest = $('#device-request');
+    const messages = {
+      none: '이 기기는 아직 승인되지 않았습니다. 승인을 요청하면 계정 주인이 확인한 뒤 열어 줍니다.',
+      pending: '승인 대기 중입니다. 계정 주인이 이 기기를 승인하기 전에는 자료가 보이지 않습니다.',
+      revoked: '이 기기의 승인이 회수되었습니다. 자료를 열 수 없습니다.',
+    };
+    // 서버가 이 기기를 승인된 기기로 확인한 뒤에만 자료실(메모 목록)을 엽니다.
+    async function show() {
+      const signedIn = Boolean(accessToken);
+      login.hidden = signedIn; deviceBox.hidden = !signedIn; vault.hidden = true;
+      if (!signedIn) { list.replaceChildren(); editor.reset(); return; }
+      let device;
+      try { device = await api('/api/device'); } catch (error) { return say(error.message); }
+      if (device.status === 'approved') {
+        deviceText.textContent = '승인된 기기입니다.';
+        deviceRequest.hidden = true; vault.hidden = false;
+        load().catch(error => say(error.message));
+      } else {
+        deviceText.textContent = `${messages[device.status] ?? messages.none}${device.code ? ` (기기 코드 ${device.code})` : ''}`;
+        deviceRequest.hidden = device.status !== 'none';
+        list.replaceChildren();
+      }
     }
+    deviceRequest.onclick = async () => {
+      try { await api('/api/device', 'POST'); await show(); } catch (error) { say(error.message); }
+    };
+    const connection = () => { $('#offline').hidden = navigator.onLine; };
+    addEventListener('online', connection); addEventListener('offline', connection); connection();
     login.onsubmit = async event => {
       event.preventDefault();
       say('');
-      keep(null);
+      accessToken = null;
       const response = await send('/api/auth', 'POST',
         { action: 'login', email: login.email.value, password: login.password.value });
       if (!response.ok) return say('로그인 실패: 이메일과 비밀번호를 확인해 주세요.');
-      keep(await response.json());
+      accessToken = (await response.json()).accessToken;
       login.reset();
       show();
     };
     $('#logout').onclick = async () => {
       await send('/api/auth', 'POST', { action: 'logout' }).catch(() => {});
-      keep(null); say(''); show();
+      accessToken = null; say(''); show();
     };
     editor.onreset = () => { editing = null; };
     editor.onsubmit = async event => {
@@ -124,6 +153,8 @@
         await load();
       } catch (error) { say(error.message); }
     };
+    // 새로 열면 쿠키의 갱신 토큰으로 접근 토큰을 다시 받습니다(없으면 로그인 화면).
+    await renew();
     show();
   </script>
 </body>

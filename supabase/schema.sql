@@ -41,3 +41,16 @@ grant select, insert on public.notes_audit to service_role;
 grant usage on sequence public.notes_audit_id_seq to service_role;
 revoke update, delete, truncate on public.notes_audit from service_role;
 -- 사본은 SQL Editor에서 현재 notes 행을 복사해 만들었습니다(해시: sha256(uid\nowner_id\ntitle\ncontent)).
+
+-- 11단계: 기기 승인 요청·결과(서버 전용). 기기 식별값 원문은 저장하지 않고 해시만 둡니다.
+create table public.device_approvals (device_hash text not null, user_id uuid not null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'revoked')),
+  requested_at timestamptz not null default now(), approved_at timestamptz, approved_by text,
+  primary key (device_hash, user_id));
+alter table public.device_approvals enable row level security;
+revoke all on table public.device_approvals from public, anon, authenticated;
+grant select, insert on public.device_approvals to service_role;
+revoke update, delete, truncate on public.device_approvals from service_role;
+-- 승인·회수는 계정 주인이 SQL Editor(관리자 권한)에서만 합니다. 예:
+--   update public.device_approvals set status = 'approved', approved_at = now(), approved_by = 'owner'
+--   where device_hash like '화면에 보인 기기 코드%';
