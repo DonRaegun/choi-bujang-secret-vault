@@ -165,3 +165,10 @@
 - `xdr/brute-force/respond.mjs`: block 결과만 만료 시각(1시간)·근거 경보 번호가 붙은 거부 규칙 후보(`xdr/brute-force/deny-rules.json`)로 쓰고, 알림은 `xdr/alerts.log`에 한 줄씩 남깁니다.
 - 다시 실행: `npm run xdr:run -- brute-force` 다음 `node xdr/brute-force/respond.mjs`. 시험 경보 28건 결과는 block 10 · alert 9 · record 9이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인).
 - 한계: 현재 판정기 요청 계약(`docs/DECIDER_REQUEST.md`)에는 출발 주소가 없어, 거부 규칙 후보를 `src/decider.mjs`가 읽게 연결하지 않았습니다(기존 규칙 그대로). 실제 차단 연결은 미실행입니다.
+
+## 보너스 xdr-02 · 웹 입력 조작
+
+- `xdr/web-injection/` 에 xdr-01 과 같은 구성(read-alerts, patterns.json, decide.mjs, respond.mjs)으로 만들었습니다. 패턴 3개의 근거는 MITRE ATT&CK T1190 입니다.
+- decide.mjs 는 import 없이 혼자 계산하며, 반복된 명확한 주입 표기(규칙 수준 10 이상, 8번 이상)만 0.85 이상으로 block 합니다. 한 번뿐인 표기나 수업 단어가 우연히 든 경우는 alert 로만 남깁니다.
+- 다시 실행: `npm run xdr:run -- web-injection` 다음 `node xdr/web-injection/respond.mjs`. 시험 경보 26건 결과는 block 8 · alert 9 · record 9 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인).
+- `xdr/alerts.log` 는 모듈이 함께 쓰며, 각 respond.mjs 는 자기 모듈의 줄만 바꿔 넣습니다. 거부 규칙 후보는 판정기에 연결하지 않았습니다(요청 계약에 출발 주소 없음).

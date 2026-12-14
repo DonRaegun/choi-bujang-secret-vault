@@ -1,0 +1,22 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "web-injection",
+  "patterns": [
+    {
+      "name": "sql_syntax_in_parameter",
+      "condition": "요청 인자 안에 SQL 구문 표기가 같은 주소에서 반복된다",
+      "evidence": "MITRE ATT&CK T1190(Exploit Public-Facing Application): 공개된 웹 앱의 입력 처리 결함을 악용하는 기법, SQL 주입이 대표 예"
+    },
+    {
+      "name": "script_tag_marker",
+      "condition": "요청 인자 안에 스크립트 삽입 표식이 같은 주소에서 반복된다",
+      "evidence": "MITRE ATT&CK T1190: 입력 칸으로 스크립트를 밀어 넣어 공개 앱을 악용하는 형태"
+    },
+    {
+      "name": "path_traversal_repeat",
+      "condition": "경로를 거슬러 올라가는 표기(../)가 같은 주소에서 반복된다",
+      "evidence": "MITRE ATT&CK T1190: 경로 이탈로 공개 앱의 범위 밖 파일에 접근하는 형태"
+    }
+  ],
+  "notes": "한 번뿐인 표기나 수업 단어(select, script, sql, up)가 우연히 들어간 경우는 일치가 약하므로 alert 로만 남깁니다."
+}
