@@ -103,6 +103,8 @@
 - 복원 경로: `POST /api/restore/:id` (본문 `{ "id": "…" }`로 부르는 `POST /api/restore`도 받습니다). 로그인한 사용자가 **자기** 메모 사본만 복원합니다. `aleph.config.json`의 `restoreRoute`에 적었습니다.
 - 복원 전에 사본의 ID·소유자·내용 해시(`sha256(uid\nowner_id\ntitle\ncontent)`)를 대조합니다. 맞지 않으면 409로 중단하고, 사본이 없거나 남의 것이면 404입니다. 다른 메모는 건드리지 않습니다.
 - 복원 대상(시험 계정 B의 가상 메모 한 건) ID: `eb00ad8c-80a8-4eff-981c-b00f86593915`. 서비스는 `notes`, 경로는 `/api/restore/eb00ad8c-80a8-4eff-981c-b00f86593915`입니다.
+- 복원 뒤 대조(필수): 복원 직후 서버가 **실제 메모를 다시 읽어** ID·소유자·내용 해시를 검증된 사본과 비교합니다. 세 값이 모두 같을 때만 감사 기록에 `note_restored`(완료)를 남기고 200 `{restored:true, verified:true}`를 돌려줍니다. 하나라도 다르면 완료로 기록하지 않고 `restore_mismatch`만 남기며 409(`RESTORE_VERIFY_FAILED`)로 끝냅니다. 다른 메모와 기존 감사 기록은 어떤 경우에도 바꾸거나 지우지 않습니다.
+- 손으로 확인하는 순서: ① 복원 경로 호출 → ② 응답의 `verified:true` 확인 → ③ 해당 메모를 다시 읽어 ID·소유자가 같고 내용이 사본과 같은지 확인 → ④ `notes_audit`에서 그 ID의 마지막 기록이 `note_restored`인지 확인(`restore_mismatch`라면 복원 실패).
 - 주의: 복원하면 사본을 만든 뒤 고친 내용은 사본 내용으로 돌아갑니다.
 
 ### 복구 뒤 다시 실행할 순서 (1~9단계)

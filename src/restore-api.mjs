@@ -56,8 +56,17 @@ export async function handleRestore(request, response, pathId) {
       await rest('notes', 'select=uid', { method: 'POST', body: JSON.stringify(
         { uid: saved.uid, owner_id: owner, title: saved.title, content: saved.content }) });
     }
-    await audit('note_restored', saved.uid, owner, current ? 'updated' : 'recreated');
-    return send(200, { id, restored: true });
+    // 복원 직후 실제 메모를 다시 읽어 ID·소유자·내용 해시를 검증된 사본과 비교합니다.
+    // 세 값이 모두 같을 때만 완료로 기록합니다. 다르면 성공으로 기록하지 않습니다.
+    const [after] = await rest('notes', `uid=eq.${id}&select=uid,owner_id,title,content`);
+    const same = after && after.uid === saved.uid && after.owner_id === saved.owner_id
+      && after.owner_id === owner && noteHash(after) === saved.content_sha256;
+    if (!same) {
+      await audit('restore_mismatch', saved.uid, owner, 'after_restore_check_failed');
+      return send(409, { error: 'RESTORE_VERIFY_FAILED' });
+    }
+    await audit('note_restored', saved.uid, owner, current ? 'updated_verified' : 'recreated_verified');
+    return send(200, { id, restored: true, verified: true });
   } catch {
     return send(502, { error: 'RESTORE_UNAVAILABLE' });
   }
