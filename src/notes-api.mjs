@@ -54,7 +54,9 @@ export async function handleNotes(request, response, id) {
       if (!note) return send(400, { error: 'INVALID_NOTE' });
       rows = await db(query, { method: 'PATCH', body: JSON.stringify({ title: note.title, content: note.content }) });
     } else return send(405, { error: 'METHOD_NOT_ALLOWED' });
-    return rows.length ? send(200, rows[0]) : send(404, { error: 'NOT_FOUND' });
+    if (rows.length) return send(200, rows[0]);
+    console.warn('notes_denied', method, 'not_owner_or_missing'); // 토큰·ID는 기록하지 않습니다.
+    return send(404, { error: 'NOT_FOUND' });
   } catch (error) {
     if (error.status === 409) return send(409, { error: 'ALREADY_EXISTS' });
     return send(502, { error: 'DATA_UNAVAILABLE' });
