@@ -468,6 +468,61 @@ function renderExplanation({ event, explanation, checkedAt } = {}) {
   return root;
 }
 
+// ---------- 19단계: 조치 제안과 서버 처리 결과 ----------
+// 서버가 받았다는 것(ACK)과 실제 효과를 구분합니다. 효과는 연동 시스템이 관측해 알려 준 경우에만 확인으로 적습니다.
+const ACTION_TEXT = {
+  idle: ['아직 미실행(idle)', '이 화면에서 진행 중인 조치가 없습니다. 지원하는 조치가 없는 기록에는 조치 준비 버튼이 나오지 않으며, 이것이 정상입니다.'],
+  loading: ['조치 준비 또는 결과 조회 중(loading)', '아직 결과가 없습니다.'],
+  prepared: ['준비됨·미실행(prepared)', '아직 실행하지 않았습니다. 대상과 확인 기한을 직접 확인한 뒤, 제공 화면의 집행 버튼을 사람이 눌러야 합니다.'],
+  executing: ['서버에 전달 중(executing)', '아직 결과가 확인되지 않았습니다. 완료가 아닙니다.'],
+  pending: ['서버 접수·처리 중(pending)', '서버가 요청을 받았다는 뜻(ACK)일 뿐 효과가 확인된 것이 아닙니다. 완료가 아닙니다.'],
+  succeeded: ['효과 확인(succeeded)', '연동 시스템이 실제 효과를 관측했습니다.'],
+  denied: ['거절(denied)', '연동 시스템이 이 조치를 거절했습니다. 아래 사유를 확인하세요.'],
+  failed: ['실패(failed)', '연동 시스템이 조치 처리에 실패했다고 알렸습니다.'],
+  unknown: ['결과 불명(unknown)', '성공으로도, 효과 없음으로도 판단하지 마세요. 다시 집행하지 말고 제공 화면에서 결과만 재조회하세요.'],
+  expired: ['확인 기한 지남(expired)', '이번 준비로는 집행할 수 없습니다. 제공 화면에서 조치를 다시 준비하세요.'],
+  error: ['요청 처리 안 됨(error)', '요청이 처리되지 않았습니다. 아래 원인을 확인하세요.'],
+};
+
+// 새 값이 올 때마다 새로 그립니다. 확인 번호는 받지도, 만들지도, 저장하지도 않습니다.
+function renderAction({ status, event, actionId, target, receipt, observation, message, confirmationExpiresAt, error } = {}) {
+  const { root, line } = newPanel();
+  const observed = observation?.effectApplied === true && !Number.isNaN(Date.parse(observation.observedAt));
+  let state = Object.hasOwn(ACTION_TEXT, status ?? '') ? status : 'unknown';
+  if (state === 'succeeded' && !observed) state = 'unknown'; // 효과 관측이 없으면 성공이라고 적지 않습니다.
+  const [title, note] = ACTION_TEXT[state];
+  line('h3', title);
+  line('p', note);
+  if (status === 'succeeded' && !observed) line('p', '서버 상태는 succeeded 이지만 실제 효과 관측이 없어 결과 불명으로 표시합니다.');
+
+  if (event?.id) {
+    root.setAttribute('data-student-action-event', event.id);
+    line('p', `사건 ID: ${event.id}`);
+    const ids = (Array.isArray(event.evidence) ? event.evidence : []).map((item) => item.id);
+    if (ids.length) line('p', `근거 ID: ${ids.join(', ')}`);
+  }
+  if (actionId) line('p', `조치: ${actionId}`);
+  if (target) line('p', `실제 대상: ${textOf(target.id)} · 세대(generation) ${target.generation ?? '확인 불가'}`);
+  if (state === 'prepared') line('p', `확인 기한: ${timeText(confirmationExpiresAt)}`);
+  if (receipt?.requestId) {
+    root.setAttribute('data-student-action-request', receipt.requestId);
+    line('p', `요청 ID: ${receipt.requestId}`);
+  }
+  if (receipt?.receiptId) line('p', `접수 ID: ${receipt.receiptId}`);
+  if (receipt?.version != null) line('p', `접수 버전: ${receipt.version}`);
+  if (receipt?.replayed === true) line('p', '같은 요청의 기존 결과입니다. 조치를 다시 실행하지 않았습니다.');
+  if (state === 'succeeded') {
+    line('p', `관측 시각: ${timeText(observation.observedAt)}`);
+    line('p', 'effectApplied: true');
+  } else if (observation) {
+    line('p', `연동 시스템 관측: ${timeText(observation.observedAt)} · effectApplied: ${observation.effectApplied === true ? 'true' : observation.effectApplied === false ? 'false' : '확인 불가'}`);
+  }
+  if (error) line('p', `코드: ${textOf(error.code)} · 내용: ${textOf(error.message)}`);
+  if (message && state !== 'prepared') line('p', `안내: ${message}`);
+  line('p', '이 칸은 상태만 보여 줍니다. 조치 준비·집행·결과 재조회·취소는 제공 화면의 버튼을 직접 누르세요.');
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity,
@@ -477,6 +532,6 @@ export function createStudentView() {
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection,
     renderExplanation,
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction,
   };
 }
