@@ -196,3 +196,13 @@
 - `xdr/exfiltration/` 도 같은 구성입니다. 패턴 2개의 근거는 MITRE ATT&CK T1048(다른 프로토콜로 유출)과 T1041(명령 통로로 유출)입니다.
 - decide.mjs 는 대용량(50MB 이상) 전송이 규칙 수준 10 이상으로 확인될 때만 block 합니다. 작은 전송, 실패한 전송, 평소 목적지로의 소폭 증가는 alert 로만 남깁니다.
 - 다시 실행: `npm run xdr:run -- exfiltration` 다음 `node xdr/exfiltration/respond.mjs`. 시험 경보 30건 결과는 block 10 · alert 10 · record 10 이고 정상 이벤트를 막은 경우는 없습니다(실행해서 확인). 거부 규칙 후보는 판정기에 연결하지 않았습니다.
+
+## 13~20단계 저장점 — 보안 Agent 앱(케셰브)
+
+- 위치: `on-client/`(제공 시작 틀 0.2.22). 학생이 고친 파일은 `on-client/student/extension.mjs` 하나이며, 나머지는 제공 원본 그대로입니다.
+- 학생이 만든 화면: `renderIdentity`(13, 사용자·기기·세션), `renderDecision`(14, 접속 판정), `renderEvents`(15, 기록 목록·필터·상세), `renderStatus`(16, 알림·도움정보·미지원 조치), `renderAiConnection`(17, AI 연결 점검), `renderExplanation`(18, 근거가 있는 AI 설명), `renderAction`(19, 조치 상태), `renderVulnerabilities`(20, OSV 조회).
+- 실행(`on-client` 폴더): `npm run demo`는 예제 자료, `npm start`는 연결 없음 상태로 `http://127.0.0.1:5189`를 엽니다. 끌 때는 Ctrl+C. `npm run check`는 문법만 확인합니다. 새 폴더에 저장소를 받아 세 명령을 실행해 확인했습니다(Linux, Node.js 22).
+- 확인 구분
+  - 예제 모드의 실제 화면: 13~16단계 표시, 서버를 껐을 때의 실패 표시, 17단계 '권한 준비 중' 오류, 20단계 '조회 준비 미완료'.
+  - 모의 응답을 넣은 화면: 18단계 설명 성공·근거 불일치, 19단계 준비·접수·효과 확인, 20단계 패키지 결과.
+  - 미실행: Windows 실행 도구(`tools/start-alekov.ps1`), 포털 계정 연결과 실제 AI 연결·사건 설명, 실제 SDP 서버 연결, 실제 조치 집행, 실제 OSV 조회.
