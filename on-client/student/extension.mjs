@@ -414,21 +414,23 @@ function renderExplanation({ event, explanation, checkedAt } = {}) {
     return box;
   };
   const kept = () => line('p', '기록은 그대로입니다. AI 설명 실패는 과제 실패가 아니며, 업무 앱 판정과 보안 기록은 계속 쓸 수 있습니다.');
+  const status = explanation?.status;
+  // 근거가 부족한 기록은 event 없이 오류만 올 수 있으므로, 실패 이유를 먼저 보여 줍니다.
+  if (status === 'error') {
+    const code = explanation.error?.code;
+    line('h3', `AI 설명 실패: ${textOf(explanation.error?.message)}`);
+    line('p', `사건 ID: ${textOf(event?.id)} · 코드: ${textOf(code)}`);
+    if (code === 'ON_AI_INVALID_OUTPUT') line('p', '이 설명은 쓸 수 없습니다. 근거가 이 기록과 맞지 않거나, 지원하지 않는 조치를 냈거나, 이미 실행했다고 답한 응답이라 내용을 보여 주지 않습니다.');
+    if (code === 'ON_AI_INVALID_INPUT') line('p', '선택한 기록은 근거나 규칙이 부족해 설명할 수 없습니다. 없는 근거를 지어내지 않습니다.');
+    kept();
+    return root;
+  }
   if (!event) {
     line('p', '보안 기록에서 기록을 먼저 고르세요');
     return root;
   }
-  const status = explanation?.status;
   if (status === 'loading') {
     line('p', `AI 설명 요청 중: 사건 ID ${event.id}`);
-    return root;
-  }
-  if (status === 'error') {
-    line('h3', `AI 설명 실패: ${textOf(explanation.error?.message)}`);
-    line('p', `사건 ID: ${event.id} · 코드: ${textOf(explanation.error?.code)}`);
-    if (explanation.error?.code === 'ON_AI_INVALID_OUTPUT') line('p', '이 설명은 쓸 수 없습니다. 근거가 이 기록과 맞지 않거나, 지원하지 않는 조치를 냈거나, 이미 실행했다고 답한 응답이라 내용을 보여 주지 않습니다.');
-    if (explanation.error?.code === 'ON_AI_INVALID_INPUT') line('p', '이 기록은 근거나 규칙이 부족해 설명할 수 없습니다. 없는 근거를 지어내지 않습니다.');
-    kept();
     return root;
   }
   if (status !== 'ok') {
@@ -460,7 +462,7 @@ function renderExplanation({ event, explanation, checkedAt } = {}) {
     .map(([name]) => `${name}: 확인 불가(unknown)`);
   list('확인할 수 없는 상태', unknown, '없음');
   const none = Array.isArray(event.supportedActions) && event.supportedActions.length
-    ? 'AI가 제안한 조치가 없습니다' : '원천이 지원하는 조치가 없어 제안이 없습니다(정상)';
+    ? 'AI가 제안한 조치가 없습니다' : '연동 시스템이 지원하는 조치가 없어 제안이 없습니다(정상)';
   list('조치 제안', data.proposals.map((item) => `${item.action} — ${textOf(item.reason)} (근거: ${item.evidenceIds.join(', ')})`), none);
   if (data.proposals.length) line('p', '사람 확인이 필요하며 실행되지 않았습니다. 이 칸에서는 조치를 실행할 수 없습니다.');
   return root;
