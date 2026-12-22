@@ -523,13 +523,83 @@ function renderAction({ status, event, actionId, target, receipt, observation, m
   return root;
 }
 
+// ---------- 20단계: 설치 패키지와 OSV 취약점 정보 대조 ----------
+const SCAN_TEXT = {
+  complete: ['모두 조회(complete)', '조회 대상 패키지를 모두 확인했습니다.'],
+  partial: ['일부 조회 실패(partial)', '확인하지 못한 패키지가 있습니다. 전체에 취약점이 없다는 뜻이 아닙니다.'],
+  not_checked: ['아직 조회 안 함(not_checked)', '취약점 정보를 조회하지 않았습니다. 취약점이 없다는 뜻이 아닙니다.'],
+  not_configured: ['조회 준비 미완료(not_configured)', '조회할 프로젝트나 허용 목록이 설정되지 않았습니다. 취약점이 없다는 뜻이 아닙니다.'],
+  unverifiable: ['lock 파일 확인 불가(unverifiable)', '설치 버전을 확인하지 못했습니다. 취약점이 없다는 뜻이 아닙니다.'],
+};
+const PACKAGE_TEXT = {
+  known_vulnerabilities: '알려진 항목 있음(known_vulnerabilities)',
+  none_found: '알려진 항목 없음(none_found)',
+  unverifiable: '조회 확인 불가(unverifiable)',
+};
+
+// 조회할 때마다 새로 그립니다. 조회 중이거나 실패했을 때 이전 표를 현재 결과처럼 남기지 않습니다.
+function renderVulnerabilities({ status, mode, data, error } = {}) {
+  const { root, line } = newPanel();
+  if (Object.hasOwn(MODE_NOTE, mode ?? '')) line('p', `자료 상태: ${MODE_NOTE[mode]}`);
+  if (status === 'idle') {
+    line('p', '조회 전: 설치 패키지 조회 버튼을 직접 누르면 조회합니다.');
+    return root;
+  }
+  if (status === 'loading') {
+    line('p', '조회 중: 아직 결과가 없습니다.');
+    return root;
+  }
+  if (status !== 'ok' || !data) {
+    line('h3', `조회 실패: ${textOf(error?.message)}`);
+    line('p', `코드: ${textOf(error?.code)}`);
+    line('p', '취약점이 없다는 뜻이 아닙니다. 필요하면 조회 버튼을 직접 다시 누르세요.');
+    return root;
+  }
+  const [title, note] = Object.hasOwn(SCAN_TEXT, data.status ?? '') ? SCAN_TEXT[data.status] : ['확인 불가', '조회 상태를 알 수 없습니다. 취약점이 없다는 뜻이 아닙니다.'];
+  line('h3', `전체 조회: ${title}`);
+  line('p', note);
+  line('p', `lock 파일 버전: ${data.lockfileVersion ?? '확인 불가'}`);
+  line('p', `lock 파일 해시: ${textOf(data.lockfileHash)}`);
+  line('p', `조회 시각: ${timeText(data.checkedAt)}`);
+  // 조회하지 않고 제외한 패키지가 있으면 숨기지 않습니다. 종류별 건수는 정수일 때만 더합니다.
+  const excluded = Object.values(data.excluded ?? {}).filter(Number.isInteger).reduce((sum, count) => sum + count, 0);
+  if (excluded > 0) line('p', `조회에서 제외한 패키지: ${excluded}개 (허용 목록에 없거나 확인할 수 없는 항목이며, 취약점이 없다는 뜻이 아닙니다)`);
+  const packages = Array.isArray(data.packages) ? data.packages : [];
+  if (!packages.length) {
+    line('p', '표시할 패키지 조회 결과가 없습니다. 취약점이 없다는 뜻이 아닙니다.');
+    return root;
+  }
+  const rows = document.createElement('ul');
+  for (const item of packages) {
+    const row = document.createElement('li');
+    row.setAttribute('data-student-package-name', item.name);
+    row.setAttribute('data-student-package-version', item.version);
+    const found = Array.isArray(item.vulnerabilities) ? item.vulnerabilities : [];
+    line('p', `${item.name} · 설치 버전 ${item.version}`, row);
+    line('p', `결과: ${Object.hasOwn(PACKAGE_TEXT, item.status ?? '') ? PACKAGE_TEXT[item.status] : PACKAGE_TEXT.unverifiable}`, row);
+    if (item.status === 'none_found') line('p', '조회 시각 기준으로 OSV에 등록된 항목이 없다는 뜻이며, 안전을 보장하지 않습니다.', row);
+    else if (item.status !== 'known_vulnerabilities') {
+      line('p', found.length ? '일부 확인·전체 조회 확인 불가: 아래 항목 말고 더 있을 수 있습니다.' : '이 패키지의 취약점 여부를 확인하지 못했습니다.', row);
+    }
+    if (found.length) {
+      const ids = document.createElement('ul');
+      for (const finding of found) line('li', `${textOf(finding?.id)} · 수정 시각 ${textOf(finding?.modified)}`, ids);
+      row.append(ids);
+    }
+    line('p', `출처: ${textOf(item.source)} · 확인 시각: ${timeText(item.checkedAt)}`, row);
+    rows.append(row);
+  }
+  root.append(rows);
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity,
     renderDecision,
     renderEvents,
     renderStatus,
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities,
     renderAiConnection,
     renderExplanation,
     renderAction,
