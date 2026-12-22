@@ -8,7 +8,7 @@ BYTE BACK 방어전 과제 저장소입니다. 가상 자료만 쓰며 실제 �
 | XDR 판단 모듈(보너스) | `xdr/` | 수업용 경보 여섯 종류를 차단·알림·기록으로 나눔 | Node.js 22 이상, 인터넷 불필요 |
 | 보안 Agent 앱 케셰브(13단계~) | `on-client/` | 내 로그인·접속 판정·보안 기록·AI 설명·조치 상태·취약점 조회를 보여 주는 로컬 앱 | Windows PC, Node.js 24.19.0 기준(22~24) |
 
-**케셰브를 켜는 방법, 구성도, 제공·학생 구분, 오류별 해결, 확인 범위는 [on-client/docs/STUDENT_RUNBOOK.md](on-client/docs/STUDENT_RUNBOOK.md)에 있습니다.** 화면만 빨리 보려면 `on-client` 폴더에서 `npm run demo`를 실행하고 `http://127.0.0.1:5189`를 엽니다. 예제 자료이며 실제 연결이 아닙니다.
+**케셰브를 켜는 방법, 구성도, 제공·학생 구분, 오류별 해결, 확인 범위는 [on-client/docs/STUDENT_RUNBOOK.md](on-client/docs/STUDENT_RUNBOOK.md)에 있습니다.** 새 환경 재현 기록, 백업·복원, 버전과 미확인 항목은 [on-client/docs/STUDENT_RELEASE_RECORD.md](on-client/docs/STUDENT_RELEASE_RECORD.md)에 있습니다. 현재는 검증 중인 버전이며 v1.0이 아닙니다. 화면만 빨리 보려면 `on-client` 폴더에서 `npm run demo`를 실행하고 `http://127.0.0.1:5189`를 엽니다. 예제 자료이며 실제 연결이 아닙니다.
 
 아래는 1단계 시작 틀의 원래 안내와 단계별 저장점 기록입니다.
 
@@ -213,7 +213,7 @@ BYTE BACK 방어전 과제 저장소입니다. 가상 자료만 쓰며 실제 �
 
 ## 13~20단계 저장점 — 보안 Agent 앱(케셰브)
 
-- 위치: `on-client/`(제공 시작 틀 0.2.22). 학생이 고친 코드는 `on-client/student/extension.mjs` 하나이고, 21단계에서 `on-client/docs/STUDENT_RUNBOOK.md`를 새로 썼습니다. 나머지는 제공 원본 그대로입니다.
+- 위치: `on-client/`(제공 시작 틀 0.2.22). 학생이 고친 코드는 `on-client/student/extension.mjs` 하나이고, 21·22단계에서 `on-client/docs/STUDENT_RUNBOOK.md`와 `STUDENT_RELEASE_RECORD.md`를 새로 썼습니다. 나머지는 제공 원본 그대로입니다.
 - 학생이 만든 화면: `renderIdentity`(13, 사용자·기기·세션), `renderDecision`(14, 접속 판정), `renderEvents`(15, 기록 목록·필터·상세), `renderStatus`(16, 알림·도움정보·미지원 조치), `renderAiConnection`(17, AI 연결 점검), `renderExplanation`(18, 근거가 있는 AI 설명), `renderAction`(19, 조치 상태), `renderVulnerabilities`(20, OSV 조회).
 - 실행(`on-client` 폴더): `npm run demo`는 예제 자료, `npm start`는 연결 없음 상태로 `http://127.0.0.1:5189`를 엽니다. 끌 때는 Ctrl+C. `npm run check`는 문법만 확인합니다. 새 폴더에 저장소를 받아 세 명령을 실행해 확인했습니다(Linux, Node.js 22.23.5와 24.19.0).
 - 확인 구분

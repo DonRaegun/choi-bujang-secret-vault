@@ -1,6 +1,6 @@
 # 케셰브 실행 설명서 (학생 작성)
 
-이 문서는 학생이 새로 쓴 문서입니다. 같은 폴더의 다른 문서는 시작 틀이 제공한 원본이며 고치지 않았습니다.
+이 문서와 [STUDENT_RELEASE_RECORD.md](STUDENT_RELEASE_RECORD.md)는 학생 문서이며 AI 코딩 도구의 도움으로 썼습니다. 같은 폴더의 다른 문서는 시작 틀이 제공한 원본이며 고치지 않았습니다.
 확인한 것과 확인하지 못한 것을 구분해 적습니다. 확인하지 못한 항목은 **기다림(UNV)** 으로 표시합니다.
 
 ## 1. 무엇을 하는 앱인가
@@ -32,7 +32,8 @@ choi-bujang-secret-vault/        Git 저장소 최상위(커밋·제출 기준)
    ├─ student/extension.mjs      학생이 만든 화면 함수
    ├─ student/engine-adapter.mjs 기존 서버 연결 어댑터(제공 원본 그대로)
    ├─ tools/start-alekov.ps1     Windows 실행 도구
-   └─ docs/STUDENT_RUNBOOK.md    이 문서
+   ├─ docs/STUDENT_RUNBOOK.md    이 문서
+   └─ docs/STUDENT_RELEASE_RECORD.md  새 환경 재현 기록·백업·버전
 ```
 
 ## 4. 설치와 실행
@@ -113,9 +114,9 @@ flowchart LR
 
 ## 6. 제공된 부분과 학생이 만든 부분
 
-제공(시작 틀 0.2.22 원본 그대로): `public/`, `src/`, `tools/`, `vendor/`, `examples/`, `student/engine-adapter.mjs`, 이 문서를 뺀 `docs/`. 제공 파일 목록은 `.on-starter-manifest.json`에 있습니다. 메뉴, 버튼, 서버 호출, 응답 형식 검사, 계정·AI 연결, 조치 준비·집행 버튼은 모두 제공 기능입니다.
+제공(시작 틀 0.2.22 원본 그대로): `public/`, `src/`, `tools/`, `vendor/`, `examples/`, `student/engine-adapter.mjs`, `STUDENT_RUNBOOK.md`와 `STUDENT_RELEASE_RECORD.md`를 뺀 `docs/`. 제공 파일 목록은 `.on-starter-manifest.json`에 있습니다. 메뉴, 버튼, 서버 호출, 응답 형식 검사, 계정·AI 연결, 조치 준비·집행 버튼은 모두 제공 기능입니다.
 
-학생이 만든 것: `student/extension.mjs`의 아래 함수와 이 문서입니다.
+학생이 만든 것: `student/extension.mjs`의 아래 함수와 문서 두 개(이 문서, `STUDENT_RELEASE_RECORD.md`)입니다.
 
 | 단계 | 함수 | 보여 주는 것 |
 |---|---|---|
