@@ -126,6 +126,19 @@ function renderEventDetail(event) {
   add(detail, 'p', `접속: ${accessText(event.state?.access)}`);
   add(detail, 'p', `세션: ${rawText(SESSION_STATUS, event.state?.session)}`);
   add(detail, 'p', `기기: ${rawText(DEVICE_STATUS, event.state?.device)}`);
+  // 16단계: 연결되지 않은 조치는 비활성 버튼과 안내만 둡니다. 클릭 동작도 요청도 없습니다.
+  const actions = Array.isArray(event.supportedActions) ? event.supportedActions.filter((action) => typeof action === 'string' && action) : [];
+  if (actions.length) {
+    add(detail, 'h4', '조치');
+    for (const action of actions) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.disabled = true;
+      button.textContent = `${action} 미지원`;
+      detail.append(button);
+    }
+    add(detail, 'p', '아직 지원하지 않는 조치입니다. 조치 실행 연결은 준비 중이며, 아무 요청도 보내지 않았습니다.');
+  }
   return detail;
 }
 
@@ -211,12 +224,107 @@ function renderEvents({ status, mode, data, error } = {}) {
   return root;
 }
 
+// ---------- 16단계: 기기·세션·알림·도움정보 ----------
+const RESOURCE_TEXT = {
+  me: '로그인 정보', apps: '업무 앱 목록', access: '접속 판정', events: '보안 기록',
+  devices: '기기 목록', sessions: '세션', diagnostics: '도움정보',
+};
+const RETRY_TEXT = '다시 시도는 위쪽 다시 불러오기 버튼을 직접 누르세요. 자동으로 다시 요청하지 않습니다.';
+
+// 도움정보에서 정해 둔 항목만 꺼냅니다. 목록에 없는 값(열쇠·토큰 등)은 표시하지도 복사하지도 않습니다.
+function safeDiagnostics(data) {
+  return [
+    ['requestId', data?.requestId], ['component', data?.component], ['version', data?.version],
+    ['checkedAt', data?.checkedAt], ['engine.mode', data?.engine?.mode], ['engine.code', data?.engine?.code],
+  ].map(([name, value]) => `${name}: ${textOf(value)}`);
+}
+
+// 상태가 바뀔 때마다 새로 그립니다. 다시 불러와 성공하면 이전 실패 안내는 남지 않습니다.
+function renderStatus({ devices, sessions, notifications, diagnostics, mode } = {}) {
+  const root = document.createElement('div');
+  const line = (parent, tag, text) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const section = (title) => {
+    const box = document.createElement('section');
+    line(box, 'h3', title);
+    root.append(box);
+    return box;
+  };
+  const failure = (box, name, error, retry) => {
+    const timeout = error?.code === 'TIMEOUT';
+    line(box, 'p', `${name} 불러오지 못했습니다${timeout ? '(시간 초과)' : ''}: ${textOf(error?.message)}`);
+    line(box, 'p', retry);
+  };
+  const resource = (title, name, result, empty, itemText, note) => {
+    const box = section(title);
+    if (note) line(box, 'p', note);
+    if (result?.status === 'loading') line(box, 'p', `${name} 불러오는 중`);
+    else if (result?.status === 'error') failure(box, name, result.error, RETRY_TEXT);
+    else if (result?.status !== 'ok' || !Array.isArray(result.data)) line(box, 'p', `${name} 확인할 수 없습니다(확인 불가). ${RETRY_TEXT}`);
+    else if (!result.data.length) line(box, 'p', empty);
+    else {
+      const list = document.createElement('ul');
+      for (const item of result.data) line(list, 'li', itemText(item));
+      box.append(list);
+    }
+  };
+
+  if (Object.hasOwn(MODE_NOTE, mode ?? '')) line(root, 'p', `자료 상태: ${MODE_NOTE[mode]}`);
+  resource('기기', '기기 목록을', devices, '등록된 기기가 없습니다',
+    (d) => `${d?.status === 'compliant' ? '' : '[주의] '}${textOf(d?.label)} · ${rawText(DEVICE_STATUS, d?.status)}`);
+  resource('세션', '세션을', sessions, '현재 연결이 없습니다',
+    (s) => `${s?.status === 'active' ? '' : '[주의] '}${textOf(s?.id)} · ${rawText(SESSION_STATUS, s?.status)}`,
+    '지금 확인된 연결 하나만 표시합니다.');
+
+  const alerts = section('알림');
+  if (!Array.isArray(notifications)) line(alerts, 'p', '알림을 확인할 수 없습니다(확인 불가)');
+  else if (!notifications.length) {
+    // 아직 불러오는 중이거나 실패했을 때 '알림 없음'을 정상 확인처럼 보이지 않게 합니다.
+    const settled = devices?.status === 'ok' && sessions?.status === 'ok';
+    line(alerts, 'p', settled ? '주의할 알림이 없습니다' : '자료를 모두 확인하기 전이라 알림 여부를 아직 알 수 없습니다');
+  } else {
+    const list = document.createElement('ul');
+    for (const item of notifications) {
+      const name = Object.hasOwn(RESOURCE_TEXT, item?.resource ?? '') ? `${RESOURCE_TEXT[item.resource]}(${item.resource})` : textOf(item?.resource);
+      line(list, 'li', `${name} · 코드 ${textOf(item?.code)} · ${item?.code === 'TIMEOUT' ? '시간 초과: ' : ''}${textOf(item?.message)}`);
+    }
+    alerts.append(list);
+  }
+
+  const help = section('도움정보');
+  const ready = diagnostics?.status === 'ok' && Boolean(diagnostics.data);
+  const lines = ready ? safeDiagnostics(diagnostics.data) : [];
+  if (ready) for (const text of lines) line(help, 'p', text);
+  else if (diagnostics?.status === 'loading') line(help, 'p', '도움정보를 불러오는 중');
+  else if (diagnostics?.status === 'error') failure(help, '도움정보를', diagnostics.error, '다시 시도는 도움정보 불러오기 버튼을 직접 누르세요. 자동으로 다시 요청하지 않습니다.');
+  else line(help, 'p', '아직 불러온 도움정보가 없습니다. 도움정보 불러오기 버튼을 먼저 누르세요.');
+  line(help, 'p', '도움을 요청할 때 붙여 넣을 수 있도록 위에 보이는 항목만 복사합니다. 열쇠·토큰은 들어가지 않습니다.');
+  const copy = line(help, 'button', '도움정보 복사');
+  copy.type = 'button';
+  copy.disabled = !ready;
+  const result = line(help, 'p', '');
+  result.setAttribute('role', 'status');
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      result.textContent = '도움정보를 복사했습니다.';
+    } catch {
+      result.textContent = '자동으로 복사하지 못했습니다. 위 항목을 직접 선택해 복사하세요.';
+    }
+  });
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity,
     renderDecision,
     renderEvents,
-    renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
+    renderStatus,
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
     renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
