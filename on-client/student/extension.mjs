@@ -319,7 +319,7 @@ function renderStatus({ devices, sessions, notifications, diagnostics, mode } = 
   return root;
 }
 
-// ---------- 17단계: AI 연결 점검과 사건 설명의 기본 표시 ----------
+// ---------- 17단계: AI 연결 점검 ----------
 // 화면 한 칸을 새로 만드는 도우미입니다. 부를 때마다 빈 칸에서 시작해 이전 결과가 남지 않습니다.
 function newPanel() {
   const root = document.createElement('div');
@@ -384,24 +384,85 @@ function renderAiConnection({ status, mode, data, error, checkedAt } = {}) {
   return root;
 }
 
-// 실제 AI 설명 응답을 받았을 때만 요약을 보여 줍니다. 성공 표식(data-*)도 그때만 붙입니다.
-function renderExplanation({ event, explanation } = {}) {
+// ---------- 18단계: 근거가 있는 AI 사건 설명 ----------
+// 설명이 이 기록에 맞는지 확인하고, 맞지 않으면 쓸 수 없는 까닭을 돌려줍니다. 맞으면 null 입니다.
+function explanationProblem(event, data) {
+  const known = new Set((Array.isArray(event.evidence) ? event.evidence : []).map((item) => item.id));
+  const cited = (ids) => Array.isArray(ids) && ids.length > 0 && ids.every((id) => known.has(id));
+  if (!data || typeof data.summary !== 'string' || !data.summary.trim()) return '설명 내용이 없습니다';
+  if (data.executed !== false) return 'AI가 조치를 이미 실행했다고 답했습니다. AI는 조치를 실행할 수 없습니다';
+  if (data.requiresHumanConfirmation !== true) return '사람 확인이 필요하다는 표시가 없습니다';
+  if (!cited(data.evidenceIds)) return '근거가 맞지 않습니다. 이 기록에 없는 근거를 들었거나 근거가 없습니다';
+  if (!Array.isArray(data.proposals)) return '제안 형식을 확인할 수 없습니다';
+  const supported = Array.isArray(event.supportedActions) ? event.supportedActions : [];
+  if (!data.proposals.every((item) => supported.includes(item?.action) && cited(item?.evidenceIds))) {
+    return '이 기록에서 지원하지 않는 조치이거나 제안의 근거가 맞지 않습니다';
+  }
+  return null;
+}
+
+// 새 기록을 고르거나 다시 불러오면 새로 그립니다. 이전 설명은 보관하지 않습니다.
+// 성공 표식(data-student-explanation-event)은 확인을 모두 통과한 설명에만 붙입니다.
+function renderExplanation({ event, explanation, checkedAt } = {}) {
   const { root, line } = newPanel();
+  const list = (title, items, empty) => {
+    line('h4', title);
+    if (!items.length) return line('p', empty);
+    const box = document.createElement('ul');
+    for (const item of items) line('li', item, box);
+    root.append(box);
+    return box;
+  };
+  const kept = () => line('p', '기록은 그대로입니다. AI 설명 실패는 과제 실패가 아니며, 업무 앱 판정과 보안 기록은 계속 쓸 수 있습니다.');
   if (!event) {
     line('p', '보안 기록에서 기록을 먼저 고르세요');
-  } else if (explanation?.status === 'ok' && explanation.data) {
-    root.setAttribute('data-student-explanation-event', event.id);
-    line('p', `사건 ID: ${event.id}`);
-    line('p', `AI 설명(참고용): ${textOf(explanation.data.summary)}`);
-  } else if (explanation?.status === 'loading') {
-    line('p', `AI 설명 요청 중: ${event.id}`);
-  } else if (explanation?.status === 'error') {
-    line('p', `AI 설명 실패: ${textOf(explanation.error?.message)}`);
-    line('p', `코드: ${textOf(explanation.error?.code)}`);
-    line('p', '기록은 그대로입니다. 필요하면 직접 다시 요청하세요.');
-  } else {
-    line('p', '아직 AI 설명을 요청하지 않았습니다');
+    return root;
   }
+  const status = explanation?.status;
+  if (status === 'loading') {
+    line('p', `AI 설명 요청 중: 사건 ID ${event.id}`);
+    return root;
+  }
+  if (status === 'error') {
+    line('h3', `AI 설명 실패: ${textOf(explanation.error?.message)}`);
+    line('p', `사건 ID: ${event.id} · 코드: ${textOf(explanation.error?.code)}`);
+    if (explanation.error?.code === 'ON_AI_INVALID_OUTPUT') line('p', '이 설명은 쓸 수 없습니다. 근거가 이 기록과 맞지 않거나, 지원하지 않는 조치를 냈거나, 이미 실행했다고 답한 응답이라 내용을 보여 주지 않습니다.');
+    if (explanation.error?.code === 'ON_AI_INVALID_INPUT') line('p', '이 기록은 근거나 규칙이 부족해 설명할 수 없습니다. 없는 근거를 지어내지 않습니다.');
+    kept();
+    return root;
+  }
+  if (status !== 'ok') {
+    line('p', `아직 AI 설명을 요청하지 않았습니다: 사건 ID ${event.id}`);
+    return root;
+  }
+  const data = explanation.data;
+  const problem = explanationProblem(event, data);
+  if (problem) {
+    line('h3', `이 설명은 쓸 수 없습니다: ${problem}`);
+    line('p', `사건 ID: ${event.id}${explanation.error?.code ? ` · 코드: ${explanation.error.code}` : ''}`);
+    kept();
+    return root;
+  }
+
+  root.setAttribute('data-student-explanation-event', event.id);
+  if (Object.hasOwn(MODE_NOTE, explanation.mode ?? '')) line('p', `자료 상태: ${MODE_NOTE[explanation.mode]}`);
+  line('p', `사건 ID: ${event.id}`);
+  line('h3', 'AI 설명(참고용)');
+  line('p', data.summary);
+  line('p', 'AI의 해석입니다. 사실은 아래 근거와 서버가 알려 준 상태로 판단하세요.');
+  line('p', `설명 받은 시각: ${timeText(checkedAt)}`);
+  const evidence = new Map(event.evidence.map((item) => [item.id, item.text]));
+  list('인용한 근거', data.evidenceIds.map((id) => `${id} — ${textOf(evidence.get(id))}`), '없음');
+  list('적용된 규칙', (Array.isArray(event.rules) ? event.rules : []).map((item) => `${textOf(item?.id)} — ${textOf(item?.text)}`), '없음');
+  // 알려진 값이 아니면 모두 확인 불가로 봅니다. 정상이나 안전으로 바꾸지 않습니다.
+  const unknown = [['접속', 'access', ACCESS_TEXT], ['세션', 'session', SESSION_STATUS], ['기기', 'device', DEVICE_STATUS]]
+    .filter(([, key, map]) => event.state?.[key] === 'unknown' || !Object.hasOwn(map, event.state?.[key] ?? ''))
+    .map(([name]) => `${name}: 확인 불가(unknown)`);
+  list('확인할 수 없는 상태', unknown, '없음');
+  const none = Array.isArray(event.supportedActions) && event.supportedActions.length
+    ? 'AI가 제안한 조치가 없습니다' : '원천이 지원하는 조치가 없어 제안이 없습니다(정상)';
+  list('조치 제안', data.proposals.map((item) => `${item.action} — ${textOf(item.reason)} (근거: ${item.evidenceIds.join(', ')})`), none);
+  if (data.proposals.length) line('p', '사람 확인이 필요하며 실행되지 않았습니다. 이 칸에서는 조치를 실행할 수 없습니다.');
   return root;
 }
 
